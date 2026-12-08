@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>소리에서 악보까지: 파장 가상실험실 (Q1~Q5 연계)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .piano-wrap {
+      position: relative;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .w-key {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 85%, #e2e8f0 100%);
+      border: 1px solid #94a3b8;
+      border-radius: 0 0 10px 10px;
+      box-shadow: 0 3px 0 #cbd5e1;
+      transition: transform 0.05s ease, background 0.08s ease;
+    }
+    .w-key:active,
+    .w-key.active {
+      background: linear-gradient(180deg, #e0e7ff 0%, #c7d2fe 100%);
+      border-color: #4f46e5;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #818cf8;
+    }
+    .b-key {
+      background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
+      border: 1px solid #020617;
+      border-radius: 0 0 7px 7px;
+      box-shadow: 0 3px 4px rgba(15, 23, 42, 0.45);
+      z-index: 10;
+      transition: transform 0.05s ease, background 0.08s ease;
+    }
+    .b-key:active,
+    .b-key.active {
+      background: linear-gradient(180deg, #4f46e5 0%, #312e81 100%);
+      transform: translateY(2px);
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-box {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+        break-inside: avoid;
+      }
+      .print-tbl th,
+      .print-tbl td {
+        border: 1px solid #cbd5e1;
+        padding: 3px 5px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- 알림 토스트 컨테이너 -->
+  <div id="toast-box" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =======================================================================
+       1. 상단 헤더 & 4단계 내비게이션 바
+       ======================================================================= -->
+  <header class="no-print bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto flex flex-col gap-2">
+      <!-- 상단 타이틀 + 학번/이름 + 교사용 버튼 -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[11px] font-extrabold">과학·정보 융합</span>
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
+            소리에서 악보까지: 파장 가상실험실
+          </h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <input id="stu-id" type="text" placeholder="학번 (예: 20105)"
+            class="w-28 sm:w-32 px-2.5 py-1 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-500" />
+          <input id="stu-name" type="text" placeholder="이름 (예: 김민준)"
+            class="w-24 sm:w-28 px-2.5 py-1 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-500" />
+
+          <button type="button" id="btn-teacher-toggle" onclick="toggleTeacherMode()"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-300 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-slate-700 transition cursor-pointer">
+            <span>교사용 제출함</span>
+            <span id="teacher-count-badge" class="px-1.5 py-0.2 rounded-full bg-indigo-600 text-white text-[10px] font-mono-num font-extrabold">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4단계 탐구 탭 -->
+      <nav class="grid grid-cols-4 gap-1.5">
+        <button type="button" id="tab-1" onclick="goStep(1)"
+          class="py-1.5 px-2 rounded-lg text-xs font-extrabold border-2 border-indigo-600 bg-indigo-50 text-indigo-900 transition text-center cursor-pointer">
+          1. 원리 탐색
+        </button>
+        <button type="button" id="tab-2" onclick="goStep(2)"
+          class="py-1.5 px-2 rounded-lg text-xs font-bold border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition text-center cursor-pointer">
+          2. 실험 설계 (Q1·Q2)
+        </button>
+        <button type="button" id="tab-3" onclick="goStep(3)"
+          class="py-1.5 px-2 rounded-lg text-xs font-bold border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition text-center cursor-pointer">
+          3. 가상실험
+        </button>
+        <button type="button" id="tab-4" onclick="goStep(4)"
+          class="py-1.5 px-2 rounded-lg text-xs font-bold border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition text-center cursor-pointer">
+          4. 결과 및 제출 (Q3~Q5)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       2. 메인 콘텐츠 컨테이너 (1024 x 670 최적화 카드)
+       ======================================================================= -->
+  <main class="no-print flex-1 flex items-center justify-center p-2 sm:p-4">
+    <div class="w-full max-w-5xl md:h-[650px] bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+
+      <!-- ===================================================================
+           STEP 1: 1. 원리 탐색 (파형/진동수/진폭 & 파장 시각화 + 개념 확인 퀴즈)
+           =================================================================== -->
+      <section id="view-step-1" class="flex-1 h-full p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-4 overflow-y-auto md:overflow-hidden">
+        <!-- 좌측: 실시간 음파 & 파장(λ) 시뮬레이터 -->
+        <div class="md:col-span-7 flex flex-col justify-between space-y-2.5 bg-slate-50 rounded-xl border border-slate-200 p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-wave-type="sine" onclick="setWaveType('sine')"
+                class="wave-type-btn px-3 py-1.5 rounded-lg text-xs font-extrabold border transition cursor-pointer">
+                사인파
+              </button>
+              <button type="button" data-wave-type="piano" onclick="setWaveType('piano')"
+                class="wave-type-btn px-3 py-1.5 rounded-lg text-xs font-extrabold border transition cursor-pointer">
+                피아노
+              </button>
+              <button type="button" data-wave-type="recorder" onclick="setWaveType('recorder')"
+                class="wave-type-btn px-3 py-1.5 rounded-lg text-xs font-extrabold border transition cursor-pointer">
+                리코더
+              </button>
+            </div>
+
+            <button type="button" id="btn-s1-sound" onclick="toggleStep1Sound()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition cursor-pointer">
+              <span id="txt-s1-sound">소리 켜기</span>
+            </button>
+          </div>
+
+          <!-- 고대비 파동 & 파장(λ) 시각화 캔버스 -->
+          <div id="step1-wave-wrap" class="relative w-full h-56 md:flex-1 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="step1-wave-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+          </div>
+
+          <!-- 진동수 & 진폭 슬라이더 제어 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-slate-200">
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="font-bold text-slate-700">진동수 (음높이, 220~550 Hz)</span>
+                <span id="s1-freq-val" class="font-mono-num font-extrabold text-indigo-600">261.6 Hz (도)</span>
+              </div>
+              <input id="s1-freq-slider" type="range" min="220" max="550" step="0.1" value="261.6" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="font-bold text-slate-700">진폭 (소리 크기, 20~100%)</span>
+                <span id="s1-amp-val" class="font-mono-num font-extrabold text-emerald-600">65%</span>
+              </div>
+              <input id="s1-amp-slider" type="range" min="20" max="100" step="5" value="65" class="w-full" />
+            </div>
+          </div>
+
+          <!-- 시스템 변환 과정 요약 한 줄 -->
+          <div class="flex items-center justify-between text-[11px] bg-indigo-50/80 text-indigo-950 px-3 py-2 rounded-lg border border-indigo-200">
+            <span class="font-extrabold">소리 → 전기 신호 → 숫자(데이터) → 음계 → 악보</span>
+            <span class="font-mono-num font-bold">λ = 343 ÷ f</span>
+          </div>
+        </div>
+
+        <!-- 우측: 활동지 Q2·Q3 연계 개념 확인 퀴즈 3문항 -->
+        <div class="md:col-span-5 flex flex-col justify-between space-y-2.5 overflow-y-auto thin-scroll pr-0.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">활동지 기초 개념 확인 (3문항)</h2>
+            <span id="s1-quiz-badge" class="text-[11px] font-mono-num font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+              점수: 0 / 3점
+            </span>
+          </div>
+
+          <!-- Q1 -->
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+            <div class="text-xs font-extrabold text-slate-800">1. [Q2 연계] 소리의 크기와 높낮이를 정하는 요소는 각각 무엇인가요?</div>
+            <div class="grid grid-cols-1 gap-1" id="quiz-box-q1">
+              <button type="button" onclick="selectQuiz('q1', 0)" class="q-opt text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer">
+                ① 크기를 정하는 것은 '진폭', 높낮이를 정하는 것은 '진동수'이다.
+              </button>
+              <button type="button" onclick="selectQuiz('q1', 1)" class="q-opt text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer">
+                ② 크기를 정하는 것은 '진동수', 높낮이를 정하는 것은 '진폭'이다.
+              </button>
+              <button type="button" onclick="selectQuiz('q1', 2)" class="q-opt text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer">
+                ③ 소리의 크기와 높낮이 모두 '진폭' 하나만으로 정해진다.
+              </button>
+            </div>
+            <div id="quiz-fb-q1" class="hidden text-[11px] px-2 py-1 rounded"></div>
+          </div>
+
+          <!-- Q2 -->
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+            <div class="text-xs font-extrabold text-slate-800">2. [Q2 연계] 같은 음을 더 세게 치면 ‘진폭’과 ‘진동수’ 중 무엇이 커지나요?</div>
+            <div class="grid grid-cols-1 gap-1" id="quiz-box-q2">
+              <button type="button" onclick="selectQuiz('q2', 0)" class="q-opt text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer">
+                ① 진동수가 커지고, 진폭은 변하지 않는다.
+              </button>
+              <button type="button" onclick="selectQuiz('q2', 1)" class="q-opt text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer">
+                ② 진폭이 커지고, 진동수(음의 높낮이)는 변하지 않는다.
+              </button>
+              <button type="button" onclick="selectQuiz('q2', 2)" class="q-opt text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer">
+                ③ 진폭과 진동수 모두 절반으로 줄어든다.
+              </button>
+            </div>
+            <div id="quiz-fb-q2" class="hidden text-[11px] px-2 py-1 rounded"></div>
+          </div>
+
+          <!-- Q3 -->
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+            <div class="text-xs font-extrabold text-slate-800">3. [Q3 연계] 마이크 센서가 소리를 숫자로 바꾸는 과정과 장점은?</div>
+            <div class="grid grid-cols-1 gap-1" id="quiz-box-q3">
+              <button type="button" onclick="selectQuiz('q3', 0)" class="q-opt text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer">
+                ① 소리 → 숫자 → 전기 신호 / 악기 없이도 소리를 낼 수 있다.
+              </button>
+              <button type="button" onclick="selectQuiz('q3', 1)" class="q-opt text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer">
+                ② 전기 신호 → 소리 → 숫자 / 소리의 세기를 무한히 키울 수 있다.
+              </button>
+              <button type="button" onclick="selectQuiz('q3', 2)" class="q-opt text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer">
+                ③ 소리 → 전기 신호 → 숫자(데이터) / 저장·비교·분석하기 쉽다.
+              </button>
+            </div>
+            <div id="quiz-fb-q3" class="hidden text-[11px] px-2 py-1 rounded"></div>
+          </div>
+
+          <div class="flex justify-end pt-0.5">
+            <button type="button" onclick="goStep(2)"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition cursor-pointer">
+              다음: 2. 실험 설계 (Q1·Q2) →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           STEP 2: 2. 실험 설계 (활동지 Q1 탐구 설계 & Q2 소리의 특성 가설)
+           =================================================================== -->
+      <section id="view-step-2" class="hidden flex-1 h-full p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 overflow-y-auto md:overflow-hidden">
+        <!-- 좌측: 탐구 질문 & 변인 설정 카드 -->
+        <div class="md:col-span-5 flex flex-col justify-between bg-slate-50 rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <div class="space-y-4">
+            <div>
+              <span class="text-[11px] font-extrabold text-indigo-600">활동지 Q1 · 탐구 설계 [과학 9과01-01]</span>
+              <h2 class="text-base font-extrabold text-slate-900 mt-0.5">탐구 질문 및 변인 통제</h2>
+            </div>
+
+            <div class="bg-white p-3.5 rounded-xl border border-indigo-200">
+              <div class="text-[11px] font-extrabold text-indigo-700 mb-1">탐구 질문 (활동지 Q1)</div>
+              <p class="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">
+                ‘음이 높아지면 센서(프로그램)가 측정하는 진동수는 어떻게 될까?’
+              </p>
+            </div>
+
+            <!-- ② 실험에서 바꾸는 것 (조작변인) -->
+            <div class="space-y-2">
+              <div class="text-xs font-extrabold text-slate-800">
+                ② 실험에서 바꾸는 것 (조작변인) <span class="text-[11px] font-normal text-slate-500">클릭하여 선택</span>
+              </div>
+              <div class="grid grid-cols-1 gap-2">
+                <button type="button" id="var-pill-0" onclick="toggleVarPill(0)"
+                  class="px-3.5 py-2.5 rounded-xl border text-xs font-bold text-left transition flex items-center justify-between cursor-pointer bg-white border-slate-300 text-slate-700">
+                  <span>음의 높낮이 / 계이름 (도 ~ 높은 도 건반)</span>
+                  <span class="var-check text-[11px] font-extrabold text-slate-400">선택</span>
+                </button>
+                <button type="button" id="var-pill-1" onclick="toggleVarPill(1)"
+                  class="px-3.5 py-2.5 rounded-xl border text-xs font-bold text-left transition flex items-center justify-between cursor-pointer bg-white border-slate-300 text-slate-700">
+                  <span>건반 누르는 세기 (진폭 비교 실험 시)</span>
+                  <span class="var-check text-[11px] font-extrabold text-slate-400">선택</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- ③ 실험에서 똑같이 해야 하는 것 (통제변인) -->
+            <div class="space-y-2">
+              <div class="text-xs font-extrabold text-slate-800">
+                ③ 실험에서 똑같이 해야 하는 것 (통제변인) <span class="text-[11px] font-normal text-slate-500">클릭하여 선택</span>
+              </div>
+              <div class="grid grid-cols-1 gap-2">
+                <button type="button" id="var-pill-2" onclick="toggleVarPill(2)"
+                  class="px-3.5 py-2.5 rounded-xl border text-xs font-bold text-left transition flex items-center justify-between cursor-pointer bg-white border-slate-300 text-slate-700">
+                  <span>소리의 세기(건반 세기) 및 측정 거리 일정하게 유지</span>
+                  <span class="var-check text-[11px] font-extrabold text-slate-400">선택</span>
+                </button>
+                <button type="button" id="var-pill-3" onclick="toggleVarPill(3)"
+                  class="px-3.5 py-2.5 rounded-xl border text-xs font-bold text-left transition flex items-center justify-between cursor-pointer bg-white border-slate-300 text-slate-700">
+                  <span>악기 파형 및 공기 중 음속(343 m/s) 고정</span>
+                  <span class="var-check text-[11px] font-extrabold text-slate-400">선택</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-[11px] text-slate-500 bg-white px-3 py-2 rounded-lg border border-slate-200">
+            관찰 결과(종속변인): 센서가 측정한 진동수(Hz), 파장(m), 오선지 음표 위치
+          </div>
+        </div>
+
+        <!-- 우측: ① 내 예상(가설) 세우기 -->
+        <div class="md:col-span-7 flex flex-col justify-between bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-slate-900">① 내 예상(가설) 세우기 (활동지 Q1 · Q2)</h3>
+              <span class="text-[11px] text-slate-500">선택지 고르기 또는 '직접 작성'</span>
+            </div>
+
+            <!-- 가설 1 -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs sm:text-sm leading-loose text-slate-800">
+              <div class="text-xs font-extrabold text-indigo-700">가설 1 [Q1 탐구 설계]. 음의 높낮이와 진동수의 관계</div>
+              <p>
+                음이 높아질수록(낮은 '도' → '높은 도') 센서가 측정하는 진동수는
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="h1_freq">
+                  <select class="combo-select px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+                    <option value="">선택</option>
+                    <option value="커지고">커지고</option>
+                    <option value="작아지고">작아지고</option>
+                    <option value="변하지 않고">변하지 않고</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-24 px-2 py-1 rounded-lg bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('h1_freq')" class="px-1.5 py-1 rounded bg-slate-200 text-[10px] font-bold text-slate-700 cursor-pointer">선택</button>
+                  </span>
+                </span>
+                , 파장의 길이는
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="h1_wave">
+                  <select class="combo-select px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+                    <option value="">선택</option>
+                    <option value="짧아지고">짧아지고</option>
+                    <option value="길어지고">길어지고</option>
+                    <option value="변하지 않고">변하지 않고</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-24 px-2 py-1 rounded-lg bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('h1_wave')" class="px-1.5 py-1 rounded bg-slate-200 text-[10px] font-bold text-slate-700 cursor-pointer">선택</button>
+                  </span>
+                </span>
+                , 오선지의 음표는 점점
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="h1_staff">
+                  <select class="combo-select px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+                    <option value="">선택</option>
+                    <option value="위쪽">위쪽</option>
+                    <option value="아래쪽">아래쪽</option>
+                    <option value="같은 자리">같은 자리</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-24 px-2 py-1 rounded-lg bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('h1_staff')" class="px-1.5 py-1 rounded bg-slate-200 text-[10px] font-bold text-slate-700 cursor-pointer">선택</button>
+                  </span>
+                </span>
+                에 그려질 것이다.
+              </p>
+            </div>
+
+            <!-- 가설 2 -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs sm:text-sm leading-loose text-slate-800">
+              <div class="text-xs font-extrabold text-emerald-700">가설 2 [Q2 소리의 특성]. 같은 음을 더 세게 칠 때의 변화</div>
+              <p>
+                같은 건반을 더 세게 치면 소리의 크기를 정하는
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="h2_wave">
+                  <select class="combo-select px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+                    <option value="">선택</option>
+                    <option value="진폭이 커지고">진폭이 커지고</option>
+                    <option value="진동수가 커지고">진동수가 커지고</option>
+                    <option value="둘 다 커지고">둘 다 커지고</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-24 px-2 py-1 rounded-lg bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('h2_wave')" class="px-1.5 py-1 rounded bg-slate-200 text-[10px] font-bold text-slate-700 cursor-pointer">선택</button>
+                  </span>
+                </span>
+                , 높낮이를 정하는 진동수와 오선지 음표 위치는
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="h2_staff">
+                  <select class="combo-select px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+                    <option value="">선택</option>
+                    <option value="변하지 않을">변하지 않을</option>
+                    <option value="위로 올라갈">위로 올라갈</option>
+                    <option value="아래로 내려갈">아래로 내려갈</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-24 px-2 py-1 rounded-lg bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('h2_staff')" class="px-1.5 py-1 rounded bg-slate-200 text-[10px] font-bold text-slate-700 cursor-pointer">선택</button>
+                  </span>
+                </span>
+                것이다.
+              </p>
+            </div>
+
+            <!-- Q1 서술형 정리 -->
+            <div>
+              <label for="s2-rationale" class="block text-xs font-extrabold text-slate-700 mb-1">
+                [Q1 서술형 정리] ① 내 예상(가설), ② 바꾸는 것, ③ 똑같이 하는 것을 한 줄씩 정리해 보세요.
+              </label>
+              <textarea id="s2-rationale" rows="2" placeholder="① 음이 높아지면 진동수는 ...  ② 바꾸는 것: ...  ③ 똑같이 하는 것: ..."
+                class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <button type="button" onclick="goStep(1)"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+              ← 이전
+            </button>
+            <button type="button" onclick="goStep(3)"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition cursor-pointer">
+              다음: 3. 가상실험 →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           STEP 3: 3. 가상실험 (피아노 건반 + 파형 & 자동 오선지 + 8음계 기록표)
+           =================================================================== -->
+      <section id="view-step-3" class="hidden flex-1 h-full p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-3.5 overflow-y-auto md:overflow-hidden">
+        <!-- 좌측 (7칸): 계측기 + 세기/자동연주 컨트롤 + 파형/오선지 캔버스 + 1옥타브 건반 -->
+        <div class="md:col-span-7 flex flex-col justify-between space-y-2.5">
+          <!-- 상단 실시간 계측 바 -->
+          <div class="grid grid-cols-3 gap-2 bg-slate-900 text-white rounded-xl px-3 py-2">
+            <div>
+              <div class="text-[10px] text-slate-400">음계 판별 결과</div>
+              <div id="s3-tel-note" class="text-sm sm:text-base font-extrabold text-amber-300">대기 중</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400">측정 진동수 (f)</div>
+              <div id="s3-tel-freq" class="text-sm sm:text-base font-extrabold font-mono-num text-cyan-300">--.- Hz</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400">계산 파장 (λ = 343/f)</div>
+              <div id="s3-tel-wave" class="text-sm sm:text-base font-extrabold font-mono-num text-emerald-300">--.-- m</div>
+            </div>
+          </div>
+
+          <!-- 건반 세기 선택 & 자동 연주 / 지우기 버튼 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] font-bold text-slate-600 mr-1">건반 세기(진폭):</span>
+              <button type="button" data-strength="0.3" onclick="setStrength(0.3)"
+                class="str-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition cursor-pointer">약하게</button>
+              <button type="button" data-strength="0.65" onclick="setStrength(0.65)"
+                class="str-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition cursor-pointer">보통</button>
+              <button type="button" data-strength="1.0" onclick="setStrength(1.0)"
+                class="str-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition cursor-pointer">세게</button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-s3-auto" onclick="toggleSchoolBell()"
+                class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold transition cursor-pointer">
+                학교종 자동연주
+              </button>
+              <button type="button" onclick="clearStaff()"
+                class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold transition cursor-pointer">
+                악보 지우기
+              </button>
+            </div>
+          </div>
+
+          <!-- 중단 나란히 배치된 2개 캔버스: 실시간 파형 & 자동 오선지 악보 -->
+          <div class="grid grid-cols-12 gap-2.5 h-44 md:flex-1 min-h-[168px]">
+            <div id="step3-wave-wrap" class="col-span-5 relative bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+              <canvas id="step3-wave-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+            </div>
+            <div id="step3-staff-wrap" class="col-span-7 relative bg-[#fffdf7] rounded-xl border border-slate-300 overflow-hidden">
+              <canvas id="step3-staff-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- 하단 1옥타브 가상 피아노 건반 (도 C4 ~ 높은 도 C5) -->
+          <div class="piano-wrap w-full h-36 sm:h-40 pt-0.5">
+            <div class="grid grid-cols-8 gap-1 h-full w-full">
+              <button type="button" data-note="C4" class="w-key flex flex-col justify-end items-center pb-2 cursor-pointer">
+                <span class="text-xs font-extrabold text-slate-900">도</span>
+                <span class="text-[9px] font-mono-num text-slate-500">C4</span>
+                <span class="mt-0.5 text-[9px] font-mono-num px-1 bg-slate-100 rounded text-slate-500">A</span>
+              </button>
+              <button type="button" data-note="D4" class="w-key flex flex-col justify-end items-center pb-2 cursor-pointer">
+                <span class="text-xs font-extrabold text-slate-900">레</span>
+                <span class="text-[9px] font-mono-num text-slate-500">D4</span>
+                <span class="mt-0.5 text-[9px] font-mono-num px-1 bg-slate-100 rounded text-slate-500">S</span>
+              </button>
+              <button type="button" data-note="E4" class="w-key flex flex-col justify-end items-center pb-2 cursor-pointer">
+                <span class="text-xs font-extrabold text-slate-900">미</span>
+                <span class="text-[9px] font-mono-num text-slate-500">E4</span>
+                <span class="mt-0.5 text-[9px] font-mono-num px-1 bg-slate-100 rounded text-slate-500">D</span>
+              </button>
+              <button type="button" data-note="F4" class="w-key flex flex-col justify-end items-center pb-2 cursor-pointer">
+                <span class="text-xs font-extrabold text-slate-900">파</span>
+                <span class="text-[9px] font-mono-num text-slate-500">F4</span>
+                <span class="mt-0.5 text-[9px] font-mono-num px-1 bg-slate-100 rounded text-slate-500">F</span>
+              </button>
+              <button type="button" data-note="G4" class="w-key flex flex-col justify-end items-center pb-2 cursor-pointer">
+                <span class="text-xs font-extrabold text-slate-900">솔</span>
+                <span class="text-[9px] font-mono-num text-slate-500">G4</span>
+                <span class="mt-0.5 text-[9px] font-mono-num px-1 bg-slate-100 rounded text-slate-500">G</span>
+              </button>
+              <button type="button" data-note="A4" class="w-key flex flex-col justify-end items-center pb-2 cursor-pointer">
+                <span class="text-xs font-extrabold text-slate-900">라</span>
+                <span class="text-[9px] font-mono-num text-slate-500">A4</span>
+                <span class="mt-0.5 text-[9px] font-mono-num px-1 bg-slate-100 rounded text-slate-500">H</span>
+              </button>
+              <button type="button" data-note="B4" class="w-key flex flex-col justify-end items-center pb-2 cursor-pointer">
+                <span class="text-xs font-extrabold text-slate-900">시</span>
+                <span class="text-[9px] font-mono-num text-slate-500">B4</span>
+                <span class="mt-0.5 text-[9px] font-mono-num px-1 bg-slate-100 rounded text-slate-500">J</span>
+              </button>
+              <button type="button" data-note="C5" class="w-key flex flex-col justify-end items-center pb-2 cursor-pointer">
+                <span class="text-xs font-extrabold text-slate-900">높은도</span>
+                <span class="text-[9px] font-mono-num text-slate-500">C5</span>
+                <span class="mt-0.5 text-[9px] font-mono-num px-1 bg-slate-100 rounded text-slate-500">K</span>
+              </button>
+            </div>
+
+            <!-- 검은 건반 -->
+            <button type="button" data-note="C#4" style="left: 8.5%; width: 7.4%;"
+              class="b-key absolute top-0.5 h-[54%] flex flex-col justify-end items-center pb-1 text-white cursor-pointer">
+              <span class="text-[9px] font-bold">도#</span>
+            </button>
+            <button type="button" data-note="D#4" style="left: 21%; width: 7.4%;"
+              class="b-key absolute top-0.5 h-[54%] flex flex-col justify-end items-center pb-1 text-white cursor-pointer">
+              <span class="text-[9px] font-bold">레#</span>
+            </button>
+            <button type="button" data-note="F#4" style="left: 46%; width: 7.4%;"
+              class="b-key absolute top-0.5 h-[54%] flex flex-col justify-end items-center pb-1 text-white cursor-pointer">
+              <span class="text-[9px] font-bold">파#</span>
+            </button>
+            <button type="button" data-note="G#4" style="left: 58.5%; width: 7.4%;"
+              class="b-key absolute top-0.5 h-[54%] flex flex-col justify-end items-center pb-1 text-white cursor-pointer">
+              <span class="text-[9px] font-bold">솔#</span>
+            </button>
+            <button type="button" data-note="A#4" style="left: 71%; width: 7.4%;"
+              class="b-key absolute top-0.5 h-[54%] flex flex-col justify-end items-center pb-1 text-white cursor-pointer">
+              <span class="text-[9px] font-bold">라#</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 우측 (5칸): 8음계 파장 측정 기록표 + Q2·Q4 실험 확인 -->
+        <div class="md:col-span-5 flex flex-col justify-between bg-slate-50 rounded-xl border border-slate-200 p-3.5 space-y-2 overflow-y-auto md:overflow-hidden">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-1">
+              <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">8음계 진동수·파장 측정표</h3>
+              <span id="s3-rec-count" class="text-[11px] font-mono-num font-bold text-indigo-700">0 / 8 기록</span>
+            </div>
+
+            <div class="flex gap-1.5">
+              <button type="button" onclick="recordCurrentNoteToTable()"
+                class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition cursor-pointer">
+                현재 음 측정값 기록
+              </button>
+              <button type="button" onclick="fillRemainingStandardNotes()"
+                class="py-1.5 px-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold transition cursor-pointer">
+                나머지 표준값 채우기
+              </button>
+            </div>
+
+            <!-- 8음계 컴팩트 테이블 -->
+            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <table class="w-full text-[11px] text-center border-collapse">
+                <thead class="bg-slate-100 text-slate-700 font-extrabold border-b border-slate-200">
+                  <tr>
+                    <th class="py-1 px-2">계이름</th>
+                    <th class="py-1 px-2">진동수 (Hz)</th>
+                    <th class="py-1 px-2">파장 λ (m)</th>
+                  </tr>
+                </thead>
+                <tbody id="s3-note-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 활동지 Q2 & Q4 실험 관찰 확인 -->
+          <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-2">
+            <div>
+              <div class="text-[11px] font-extrabold text-slate-800">
+                [Q2 관찰] 같은 ‘라(A4)’를 세게 칠 때 커지는 것과 오선지 위치는?
+              </div>
+              <div class="flex items-center gap-3 text-[11px] font-bold text-slate-700 mt-1">
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="amp-pos-check" value="진폭만 커지고 음표 위치는 같다" class="text-indigo-600" />
+                  <span>진폭만 커지고 위치는 같다</span>
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="amp-pos-check" value="진동수가 커져 위로 올라간다" class="text-indigo-600" />
+                  <span>진동수가 커져 올라간다</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="pt-1.5 border-t border-slate-100">
+              <div class="text-[11px] font-extrabold text-slate-800">
+                [Q4 관찰] 소리 입력 후 음표 표시까지의 올바른 처리 순서는?
+              </div>
+              <div class="flex items-center gap-3 text-[11px] font-bold text-slate-700 mt-1">
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="algo-step-check" value="진동수 측정 → 음계 판별" class="text-indigo-600" />
+                  <span>진동수 측정 → 음계 판별</span>
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="algo-step-check" value="음계 판별 → 진폭 측정" class="text-indigo-600" />
+                  <span>음계 판별 → 진폭 측정</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-0.5">
+            <button type="button" onclick="goStep(2)"
+              class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition cursor-pointer">
+              ← 이전
+            </button>
+            <button type="button" onclick="goStep(4)"
+              class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition cursor-pointer">
+              다음: 4. 결과 및 제출 (Q3~Q5) →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           STEP 4: 4. 결과 및 제출 (요약표 + 반비례 곡선 그래프 + Q3~Q5 + 구글 시트 제출)
+           =================================================================== -->
+      <section id="view-step-4" class="hidden flex-1 h-full p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 overflow-y-auto md:overflow-hidden">
+        <!-- 좌측 (5칸): 8음계 요약표 + 반비례 곡선 그래프 -->
+        <div class="md:col-span-5 flex flex-col justify-between bg-slate-50 rounded-xl border border-slate-200 p-3.5 space-y-2.5">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 mb-1.5">측정 결과 요약표 (음속 343 m/s)</h3>
+            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <table class="w-full text-[11px] text-center border-collapse">
+                <thead class="bg-slate-100 text-slate-700 font-extrabold border-b border-slate-200">
+                  <tr>
+                    <th class="py-1 px-1.5">계이름</th>
+                    <th class="py-1 px-1.5">진동수 f</th>
+                    <th class="py-1 px-1.5">파장 λ</th>
+                    <th class="py-1 px-1.5">오선지 위치</th>
+                  </tr>
+                </thead>
+                <tbody id="s4-summary-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="flex-1 flex flex-col min-h-[175px]">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold text-slate-800">진동수(f)와 파장(λ) 반비례 그래프</span>
+              <span class="text-[10px] font-mono-num text-indigo-700 font-bold">λ = 343 / f</span>
+            </div>
+            <div id="step4-graph-wrap" class="relative flex-1 bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <canvas id="step4-graph-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측 (7칸): 활동지 Q3 · Q4 · Q5 핵심 정리 + 구글 스프레드시트 제출 버튼 -->
+        <div class="md:col-span-7 flex flex-col justify-between bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 space-y-2.5 overflow-y-auto thin-scroll">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">활동지 핵심 문항 정리 (Q3 · Q4 · Q5)</h3>
+              <span id="sheet-sync-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                시트 연동 상태 확인 중
+              </span>
+            </div>
+
+            <!-- Q3. 데이터의 디지털 표현 -->
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs leading-relaxed text-slate-800 space-y-1">
+              <div class="font-extrabold text-indigo-700">Q3 [데이터의 디지털 표현 · 정보 9정02-01]</div>
+              <div>
+                • 변환 과정: 소리 →
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="q3_step1">
+                  <select class="combo-select px-1.5 py-0.5 rounded bg-white border border-slate-300 text-xs font-bold focus:outline-none focus:border-indigo-500">
+                    <option value="">선택</option>
+                    <option value="전기 신호">전기 신호</option>
+                    <option value="숫자(데이터)">숫자(데이터)</option>
+                    <option value="오선지 음표">오선지 음표</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-20 px-1.5 py-0.5 rounded bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('q3_step1')" class="px-1 py-0.5 rounded bg-slate-200 text-[10px] font-bold cursor-pointer">선택</button>
+                  </span>
+                </span>
+                →
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="q3_step2">
+                  <select class="combo-select px-1.5 py-0.5 rounded bg-white border border-slate-300 text-xs font-bold focus:outline-none focus:border-indigo-500">
+                    <option value="">선택</option>
+                    <option value="숫자(디지털 데이터)">숫자(디지털 데이터)</option>
+                    <option value="전기 신호">전기 신호</option>
+                    <option value="공기 진동">공기 진동</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-24 px-1.5 py-0.5 rounded bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('q3_step2')" class="px-1 py-0.5 rounded bg-slate-200 text-[10px] font-bold cursor-pointer">선택</button>
+                  </span>
+                </span>
+              </div>
+              <div>
+                • 숫자로 바꾸면 좋은 점:
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="q3_benefit">
+                  <select class="combo-select px-1.5 py-0.5 rounded bg-white border border-slate-300 text-xs font-bold focus:outline-none focus:border-indigo-500">
+                    <option value="">선택</option>
+                    <option value="컴퓨터로 저장·복사·정밀 분석하기 쉽다">컴퓨터로 저장·복사·정밀 분석하기 쉽다</option>
+                    <option value="소리가 자동으로 증폭되어 크게 들린다">소리가 자동으로 증폭되어 크게 들린다</option>
+                    <option value="마이크 센서 없이도 소리를 녹음한다">마이크 센서 없이도 소리를 녹음한다</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-44 px-1.5 py-0.5 rounded bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('q3_benefit')" class="px-1 py-0.5 rounded bg-slate-200 text-[10px] font-bold cursor-pointer">선택</button>
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Q4. 알고리즘 -->
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs leading-relaxed text-slate-800 space-y-1">
+              <div class="font-extrabold text-indigo-700">Q4 [알고리즘 · 정보 9정03-02]</div>
+              <div>
+                • 처리 순서: 소리 입력 →
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="q4_step1">
+                  <select class="combo-select px-1.5 py-0.5 rounded bg-white border border-slate-300 text-xs font-bold focus:outline-none focus:border-indigo-500">
+                    <option value="">선택</option>
+                    <option value="진동수 측정">진동수 측정</option>
+                    <option value="음계 판별">음계 판별</option>
+                    <option value="진폭 측정">진폭 측정</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-20 px-1.5 py-0.5 rounded bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('q4_step1')" class="px-1 py-0.5 rounded bg-slate-200 text-[10px] font-bold cursor-pointer">선택</button>
+                  </span>
+                </span>
+                →
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="q4_step2">
+                  <select class="combo-select px-1.5 py-0.5 rounded bg-white border border-slate-300 text-xs font-bold focus:outline-none focus:border-indigo-500">
+                    <option value="">선택</option>
+                    <option value="음계 변환(판별)">음계 변환(판별)</option>
+                    <option value="진동수 측정">진동수 측정</option>
+                    <option value="소리 크기 조절">소리 크기 조절</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-24 px-1.5 py-0.5 rounded bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('q4_step2')" class="px-1 py-0.5 rounded bg-slate-200 text-[10px] font-bold cursor-pointer">선택</button>
+                  </span>
+                </span>
+                → 음표 표시
+              </div>
+              <div>
+                • 높낮이를 알려 주는 정보와 이유:
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="q4_info">
+                  <select class="combo-select px-1.5 py-0.5 rounded bg-white border border-slate-300 text-xs font-bold focus:outline-none focus:border-indigo-500">
+                    <option value="">정보 선택</option>
+                    <option value="진동수(또는 파장)">진동수(또는 파장)</option>
+                    <option value="진폭(소리의 세기)">진폭(소리의 세기)</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-20 px-1.5 py-0.5 rounded bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('q4_info')" class="px-1 py-0.5 rounded bg-slate-200 text-[10px] font-bold cursor-pointer">선택</button>
+                  </span>
+                </span>
+                · 이유:
+                <span class="inline-flex items-center gap-1 align-middle" data-combo="q4_reason">
+                  <select class="combo-select px-1.5 py-0.5 rounded bg-white border border-slate-300 text-xs font-bold focus:outline-none focus:border-indigo-500">
+                    <option value="">이유 선택</option>
+                    <option value="진동수가 클수록 높은 음이므로 오선지 위쪽에 그려지기 때문이다">진동수가 클수록 높은 음이라 오선지 위쪽에 그려진다</option>
+                    <option value="진폭이 클수록 높은 음이라 오선지 위쪽에 그려진다">진폭이 클수록 높은 음이라 오선지 위쪽에 그려진다</option>
+                    <option value="__CUSTOM__">직접 작성</option>
+                  </select>
+                  <span class="combo-custom hidden inline-flex items-center gap-1">
+                    <input type="text" placeholder="" class="combo-input w-36 px-1.5 py-0.5 rounded bg-white border border-indigo-400 text-xs font-bold focus:outline-none" />
+                    <button type="button" onclick="resetCombo('q4_reason')" class="px-1 py-0.5 rounded bg-slate-200 text-[10px] font-bold cursor-pointer">선택</button>
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Q5. 피지컬 컴퓨팅 -->
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs leading-relaxed text-slate-800 space-y-1.5">
+              <div class="font-extrabold text-emerald-700">Q5 [피지컬 컴퓨팅 · 정보 9정01-02] 시스템 역할 및 성찰</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <div>
+                  <span class="font-bold">① 아두이노:</span>
+                  <span class="inline-flex items-center gap-1 align-middle" data-combo="q5_arduino">
+                    <select class="combo-select px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-bold focus:outline-none focus:border-indigo-500">
+                      <option value="">선택</option>
+                      <option value="소리 센서 값을 읽어 PC로 전달">소리 센서 값을 읽어 PC로 전달</option>
+                      <option value="오선지 악보를 화면에 직접 그림">오선지 악보를 화면에 직접 그림</option>
+                      <option value="__CUSTOM__">직접 작성</option>
+                    </select>
+                    <span class="combo-custom hidden inline-flex items-center gap-1">
+                      <input type="text" placeholder="" class="combo-input w-28 px-1.5 py-0.5 rounded bg-white border border-indigo-400 text-[11px] font-bold focus:outline-none" />
+                      <button type="button" onclick="resetCombo('q5_arduino')" class="px-1 py-0.5 rounded bg-slate-200 text-[10px] font-bold cursor-pointer">선택</button>
+                    </span>
+                  </span>
+                </div>
+                <div>
+                  <span class="font-bold">② PC:</span>
+                  <span class="inline-flex items-center gap-1 align-middle" data-combo="q5_pc">
+                    <select class="combo-select px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-bold focus:outline-none focus:border-indigo-500">
+                      <option value="">선택</option>
+                      <option value="진동수를 계산해 그래프와 악보로 표시">진동수를 계산해 그래프와 악보로 표시</option>
+                      <option value="마이크 센서에 소리를 직접 발생시킴">마이크 센서에 소리를 직접 발생시킴</option>
+                      <option value="__CUSTOM__">직접 작성</option>
+                    </select>
+                    <span class="combo-custom hidden inline-flex items-center gap-1">
+                      <input type="text" placeholder="" class="combo-input w-28 px-1.5 py-0.5 rounded bg-white border border-indigo-400 text-[11px] font-bold focus:outline-none" />
+                      <button type="button" onclick="resetCombo('q5_pc')" class="px-1 py-0.5 rounded bg-slate-200 text-[10px] font-bold cursor-pointer">선택</button>
+                    </span>
+                  </span>
+                </div>
+              </div>
+              <div>
+                <input id="s4-q5-reflection" type="text"
+                  placeholder="③ 이 시스템의 좋은 점과 ④ 실험하며 불편했던 점을 각각 한 가지씩 쓰세요."
+                  class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 제출 및 파일/인쇄 액션 영역 -->
+          <div class="space-y-1.5 pt-1.5 border-t border-slate-100">
+            <button type="button" id="btn-submit-teacher" onclick="submitToTeacher()"
+              class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer">
+              교사에게 제출하기 (구글 시트 자동 전송)
+            </button>
+
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="printStudentWorksheet()"
+                class="py-1.5 px-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition cursor-pointer">
+                인쇄 / PDF
+              </button>
+              <button type="button" onclick="exportStudentJson()"
+                class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition cursor-pointer">
+                JSON 저장
+              </button>
+              <label class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition text-center cursor-pointer">
+                JSON 불러오기
+                <input type="file" accept=".json" onchange="importStudentJson(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           TEACHER VIEW: 교사용 제출함 대시보드 + Apps Script 웹 앱 URL 설정
+           =================================================================== -->
+      <section id="view-teacher" class="hidden flex-1 h-full p-4 sm:p-5 flex flex-col justify-between space-y-3 overflow-y-auto md:overflow-hidden">
+        <!-- 상단 타이틀 & Apps Script URL 설정 & 통계 카드 -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">교사용 제출함 및 구글 시트 연동 설정</h2>
+              <p class="text-xs text-slate-500">학생이 제출하면 구글 스프레드시트 '제출답안' 시트에 자동 저장됩니다.</p>
+            </div>
+            <button type="button" onclick="toggleTeacherMode()"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition cursor-pointer">
+              ← 학생 탐구 화면으로 돌아가기
+            </button>
+          </div>
+
+          <!-- Google Apps Script 웹 앱 URL 입력 및 저장 바 -->
+          <div class="bg-indigo-50/80 border border-indigo-200 rounded-xl p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <span class="text-xs font-extrabold text-indigo-900 shrink-0">Apps Script 웹 앱 URL:</span>
+            <input id="t-webapp-url" type="url" placeholder="https://script.google.com/macros/s/.../exec 주소를 붙여넣으세요"
+              class="flex-1 px-2.5 py-1.5 text-xs font-mono-num bg-white border border-indigo-300 rounded-lg focus:outline-none focus:border-indigo-600" />
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="saveWebAppUrlFromUI()"
+                class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition cursor-pointer">
+                URL 저장
+              </button>
+              <button type="button" onclick="copyStudentLinkWithUrl()"
+                class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-300 text-xs font-bold transition cursor-pointer">
+                연동 링크 복사
+              </button>
+            </div>
+          </div>
+
+          <!-- 3개 요약 통계 카드 -->
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5">
+              <div class="text-[11px] font-bold text-indigo-700">이 기기 제출 인원</div>
+              <div id="t-stat-count" class="text-lg font-extrabold font-mono-num text-indigo-950">0명</div>
+            </div>
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5">
+              <div class="text-[11px] font-bold text-emerald-700">평균 기초개념 점수</div>
+              <div id="t-stat-quiz" class="text-lg font-extrabold font-mono-num text-emerald-950">0.0 / 3점</div>
+            </div>
+            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5">
+              <div class="text-[11px] font-bold text-amber-700">활동지 완료율</div>
+              <div id="t-stat-comp" class="text-lg font-extrabold font-mono-num text-amber-950">0%</div>
+            </div>
+          </div>
+
+          <!-- 도구 버튼 바 -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="loadDemoStudents()"
+                class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition cursor-pointer">
+                예시 데이터 3명 불러오기
+              </button>
+              <label class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold transition cursor-pointer">
+                JSON 파일 일괄 업로드
+                <input type="file" accept=".json" multiple onchange="batchUploadStudentJson(event)" class="hidden" />
+              </label>
+            </div>
+
+            <button type="button" onclick="exportTeacherCsv()"
+              class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition cursor-pointer">
+              엑셀(CSV) 다운로드
+            </button>
+          </div>
+        </div>
+
+        <!-- 제출 목록 테이블 -->
+        <div class="flex-1 bg-white rounded-xl border border-slate-200 overflow-auto thin-scroll">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-100 text-slate-700 font-extrabold border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="py-2 px-3">학번</th>
+                <th class="py-2 px-3">이름</th>
+                <th class="py-2 px-3">제출 시각</th>
+                <th class="py-2 px-3 text-center">개념점수</th>
+                <th class="py-2 px-3 text-center">측정 음계</th>
+                <th class="py-2 px-3 text-center">완료율</th>
+                <th class="py-2 px-3">시트 전송</th>
+                <th class="py-2 px-3 text-center">관리</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- =======================================================================
+       3. 교사용 학생 답안 상세보기 모달
+       ======================================================================= -->
+  <div id="teacher-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl max-h-[88vh] rounded-2xl border border-slate-200 shadow-xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="modal-stu-title" class="text-base font-extrabold text-slate-900">학생 탐구 활동지 상세 (Q1~Q5)</h3>
+          <p id="modal-stu-sub" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" onclick="closeTeacherModal()"
+          class="w-8 h-8 rounded-lg bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 font-bold cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div id="modal-stu-body" class="p-5 overflow-y-auto space-y-2.5 text-xs leading-relaxed thin-scroll"></div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 space-y-2.5">
+        <div class="flex items-center gap-2">
+          <input id="modal-feedback-input" type="text" placeholder="학생에게 남길 한 줄 피드백 입력"
+            class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+          <button type="button" onclick="saveModalFeedback()"
+            class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer">
+            피드백 저장
+          </button>
+        </div>
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="deleteSelectedSubmission()"
+            class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
+            제출 삭제
+          </button>
+          <button type="button" onclick="printModalStudent()"
+            class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer">
+            이 학생 활동지 A4 인쇄
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       4. A4 인쇄 전용 컨테이너
+       ======================================================================= -->
+  <div id="print-sheet" class="print-only hidden max-w-4xl mx-auto p-3 text-slate-900"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 0. Google Apps Script 웹 앱 URL 설정
+     *    - 아래 따옴표 안에 배포한 웹 앱 URL(https://script.google.com/macros/s/.../exec)을
+     *      직접 붙여넣어 저장하면 모든 학생 기기에서 즉시 연동됩니다.
+     * =========================================================================
+     */
+    const DEFAULT_WEBAPP_URL = '';
+
+    const STORAGE_KEY_WEBAPP_URL = 'arduino_wavelength_webapp_url_v1';
+
+    function getActiveWebAppUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const urlFromQuery = (params.get('url') || '').trim();
+      if (urlFromQuery && urlFromQuery.startsWith('https://')) {
+        try { localStorage.setItem(STORAGE_KEY_WEBAPP_URL, urlFromQuery); } catch (e) {}
+        return urlFromQuery;
+      }
+      try {
+        const saved = (localStorage.getItem(STORAGE_KEY_WEBAPP_URL) || '').trim();
+        if (saved) return saved;
+      } catch (e) {}
+      return (DEFAULT_WEBAPP_URL || '').trim();
+    }
+
+    function updateSheetSyncBadge() {
+      const pill = document.getElementById('sheet-sync-pill');
+      const url = getActiveWebAppUrl();
+      if (!pill) return;
+      if (url && url.startsWith('https://')) {
+        pill.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        pill.textContent = '구글 시트 연동됨';
+      } else {
+        pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+        pill.textContent = '로컬 저장 모드 (URL 미설정)';
+      }
+    }
+
+    function saveWebAppUrlFromUI() {
+      const inp = document.getElementById('t-webapp-url');
+      if (!inp) return;
+      const val = inp.value.trim();
+      if (val && !val.startsWith('https://script.google.com/')) {
+        toast('https://script.google.com/macros/s/.../exec 형식의 주소를 입력해 주세요.', 'warn');
+        return;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY_WEBAPP_URL, val);
+      } catch (e) {}
+      updateSheetSyncBadge();
+      toast(val ? 'Apps Script 웹 앱 URL이 저장되었습니다.' : '웹 앱 URL 설정이 초기화되었습니다.', 'ok');
+    }
+
+    function copyStudentLinkWithUrl() {
+      const url = getActiveWebAppUrl();
+      if (!url) {
+        toast('먼저 Apps Script 웹 앱 URL을 입력하고 저장해 주세요.', 'warn');
+        return;
+      }
+      const base = window.location.href.split('?')[0];
+      const shareUrl = `${base}?url=${encodeURIComponent(url)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          toast('학생 배포용 연동 링크가 클립보드에 복사되었습니다!', 'ok');
+        }).catch(() => {
+          prompt('아래 학생 배포용 링크를 복사하세요:', shareUrl);
+        });
+      } else {
+        prompt('아래 학생 배포용 링크를 복사하세요:', shareUrl);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 1. 기준 데이터 및 상태 관리 (활동지 Q1~Q5 연계 버전)
+     * =========================================================================
+     */
+    const SPEED_OF_SOUND = 343.0;
+
+    const NOTES_ALL = [
+      { id: 'C4',  kor: '도',     freq: 261.63, midi: 60, step: 0, sharp: false, key: 'a', staffPos: '가온 도 (아래 덧줄)' },
+      { id: 'C#4', kor: '도#',    freq: 277.18, midi: 61, step: 0, sharp: true,  key: 'w', staffPos: '아래 덧줄 (올림)' },
+      { id: 'D4',  kor: '레',     freq: 293.66, midi: 62, step: 1, sharp: false, key: 's', staffPos: '첫째 줄 아래 칸' },
+      { id: 'D#4', kor: '레#',    freq: 311.13, midi: 63, step: 1, sharp: true,  key: 'e', staffPos: '첫째 줄 아래 칸 (올림)' },
+      { id: 'E4',  kor: '미',     freq: 329.63, midi: 64, step: 2, sharp: false, key: 'd', staffPos: '첫째 줄' },
+      { id: 'F4',  kor: '파',     freq: 349.23, midi: 65, step: 3, sharp: false, key: 'f', staffPos: '첫째 칸' },
+      { id: 'F#4', kor: '파#',    freq: 369.99, midi: 66, step: 3, sharp: true,  key: 't', staffPos: '첫째 칸 (올림)' },
+      { id: 'G4',  kor: '솔',     freq: 392.00, midi: 67, step: 4, sharp: false, key: 'g', staffPos: '둘째 줄' },
+      { id: 'G#4', kor: '솔#',    freq: 415.30, midi: 68, step: 4, sharp: true,  key: 'y', staffPos: '둘째 줄 (올림)' },
+      { id: 'A4',  kor: '라',     freq: 440.00, midi: 69, step: 5, sharp: false, key: 'h', staffPos: '둘째 칸' },
+      { id: 'A#4', kor: '라#',    freq: 466.16, midi: 70, step: 5, sharp: true,  key: 'u', staffPos: '둘째 칸 (올림)' },
+      { id: 'B4',  kor: '시',     freq: 493.88, midi: 71, step: 6, sharp: false, key: 'j', staffPos: '셋째 줄' },
+      { id: 'C5',  kor: '높은도', freq: 523.25, midi: 72, step: 7, sharp: false, key: 'k', staffPos: '셋째 칸' }
+    ];
+
+    const NATURAL_8 = NOTES_ALL.filter(n => !n.sharp);
+    const NOTE_BY_ID = Object.fromEntries(NOTES_ALL.map(n => [n.id, n]));
+    const NOTE_BY_KEY = Object.fromEntries(NOTES_ALL.map(n => [n.key, n]));
+
+    const SCHOOL_BELL = ['G4', 'G4', 'A4', 'A4', 'G4', 'G4', 'E4'];
+
+    const QUIZ_ANSWERS = {
+      q1: { ans: 0, msg: '정답! 소리의 크기는 진폭, 높낮이는 진동수가 결정합니다.' },
+      q2: { ans: 1, msg: '정답! 같은 음을 세게 치면 진폭만 커지고 진동수(음높이)는 같습니다.' },
+      q3: { ans: 2, msg: '정답! 소리 → 전기 신호 → 숫자(데이터)로 바꾸면 저장·분석이 편리합니다.' }
+    };
+
+    const STORAGE_KEY_STUDENT = 'arduino_wavelength_student_v2';
+    const STORAGE_KEY_SUBMISSIONS = 'arduino_wavelength_submissions_v2';
+
+    let state = {
+      step: 1,
+      teacherMode: false,
+      studentId: '',
+      studentName: '',
+      quiz: { q1: null, q2: null, q3: null },
+      varsSelected: [false, false, false, false],
+      combos: {
+        h1_freq: '', h1_wave: '', h1_staff: '',
+        h2_wave: '', h2_staff: '',
+        q3_step1: '', q3_step2: '', q3_benefit: '',
+        q4_step1: '', q4_step2: '', q4_info: '', q4_reason: '',
+        q5_arduino: '', q5_pc: ''
+      },
+      rationale: '',
+      q5Reflection: '',
+      measurements: {},
+      ampPosAnswer: '',
+      algoStepAnswer: '',
+      staffSnapshot: ''
+    };
+
+    let submissions = [];
+    let selectedSubmissionId = null;
+
+    /**
+     * =========================================================================
+     * 2. 로컬 저장소 동기화 및 유틸리티
+     * =========================================================================
+     */
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_STUDENT, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_STUDENT);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            quiz: { ...state.quiz, ...(parsed.quiz || {}) },
+            combos: { ...state.combos, ...(parsed.combos || {}) },
+            measurements: { ...(parsed.measurements || {}) }
+          };
+          if (!Array.isArray(state.varsSelected) || state.varsSelected.length !== 4) {
+            state.varsSelected = [false, false, false, false];
+          }
+        }
+      } catch (e) {}
+    }
+
+    function loadSubmissions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SUBMISSIONS);
+        submissions = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(submissions)) submissions = [];
+      } catch (e) {
+        submissions = [];
+      }
+      updateTeacherBadge();
+    }
+
+    function saveSubmissions() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SUBMISSIONS, JSON.stringify(submissions));
+      } catch (e) {}
+      updateTeacherBadge();
+    }
+
+    function updateTeacherBadge() {
+      const badge = document.getElementById('teacher-count-badge');
+      if (badge) badge.textContent = submissions.length;
+    }
+
+    function toast(msg, tone = 'info') {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      const cls = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        ok: 'bg-emerald-700 text-white border-emerald-600',
+        warn: 'bg-amber-600 text-white border-amber-500'
+      }[tone] || 'bg-slate-900 text-white border-slate-700';
+
+      const el = document.createElement('div');
+      el.className = `px-3.5 py-2 rounded-xl text-xs font-bold shadow-lg border transition-all duration-200 opacity-0 translate-y-2 ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * =========================================================================
+     * 3. 캔버스 ResizeObserver & 화면 전환 로직
+     * =========================================================================
+     */
+    const CANVAS_WRAPPERS = [
+      { wrap: 'step1-wave-wrap',  canvas: 'step1-wave-canvas',  draw: () => drawStep1Wave() },
+      { wrap: 'step3-wave-wrap',  canvas: 'step3-wave-canvas',  draw: () => drawStep3Wave() },
+      { wrap: 'step3-staff-wrap', canvas: 'step3-staff-canvas', draw: () => drawStep3Staff() },
+      { wrap: 'step4-graph-wrap', canvas: 'step4-graph-canvas', draw: () => drawStep4Graph() }
+    ];
+
+    function resizeSingleCanvas(wrapId, canvasId) {
+      const wrap = document.getElementById(wrapId);
+      const canvas = document.getElementById(canvasId);
+      if (!wrap || !canvas) return;
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+    }
+
+    function resizeAndDrawAll() {
+      CANVAS_WRAPPERS.forEach(item => {
+        resizeSingleCanvas(item.wrap, item.canvas);
+        item.draw();
+      });
+    }
+
+    function initCanvasObservers() {
+      if (typeof ResizeObserver === 'undefined') return;
+      const ro = new ResizeObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
+            const found = CANVAS_WRAPPERS.find(c => c.wrap === entry.target.id);
+            if (found) {
+              resizeSingleCanvas(found.wrap, found.canvas);
+              found.draw();
+            }
+          }
+        });
+      });
+
+      CANVAS_WRAPPERS.forEach(item => {
+        const el = document.getElementById(item.wrap);
+        if (el) ro.observe(el);
+      });
+    }
+
+    function goStep(stepNum) {
+      stopStep1Sound();
+      stopSchoolBell();
+      forceStopPiano();
+
+      state.step = stepNum;
+      state.teacherMode = false;
+      saveState();
+      renderViewVisibility();
+    }
+
+    function toggleTeacherMode() {
+      stopStep1Sound();
+      stopSchoolBell();
+      forceStopPiano();
+
+      state.teacherMode = !state.teacherMode;
+      saveState();
+      renderViewVisibility();
+    }
+
+    function renderViewVisibility() {
+      const teacherView = document.getElementById('view-teacher');
+      const teacherBtn = document.getElementById('btn-teacher-toggle');
+
+      for (let i = 1; i <= 4; i++) {
+        const sec = document.getElementById(`view-step-${i}`);
+        const tab = document.getElementById(`tab-${i}`);
+        const isActive = (!state.teacherMode && state.step === i);
+
+        if (sec) sec.classList.toggle('hidden', !isActive);
+        if (tab) {
+          tab.className = isActive
+            ? 'py-1.5 px-2 rounded-lg text-xs font-extrabold border-2 border-indigo-600 bg-indigo-50 text-indigo-900 transition text-center cursor-pointer'
+            : 'py-1.5 px-2 rounded-lg text-xs font-bold border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition text-center cursor-pointer';
+        }
+      }
+
+      if (teacherView) teacherView.classList.toggle('hidden', !state.teacherMode);
+      if (teacherBtn) {
+        teacherBtn.className = state.teacherMode
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-extrabold border-2 border-indigo-600 bg-indigo-600 text-white transition cursor-pointer'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-300 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-slate-700 transition cursor-pointer';
+      }
+
+      requestAnimationFrame(() => {
+        resizeAndDrawAll();
+        if (state.step === 3 && !state.teacherMode) {
+          renderStep3Table();
+        } else if (state.step === 4 && !state.teacherMode) {
+          renderStep4Table();
+          drawStep4Graph();
+          updateSheetSyncBadge();
+        } else if (state.teacherMode) {
+          const urlInp = document.getElementById('t-webapp-url');
+          if (urlInp) urlInp.value = getActiveWebAppUrl();
+          loadSubmissions();
+          renderTeacherDashboard();
+        }
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 4. STEP 1: 음파(파형/진동수/진폭) & 파장(λ) 시각화 시뮬레이터 + 퀴즈
+     * =========================================================================
+     */
+    let s1Ctx = null;
+    let s1Nodes = [];
+    let s1Playing = false;
+    let s1WaveType = 'sine';
+    let s1Freq = 261.6;
+    let s1Amp = 65;
+    let s1Phase = 0;
+
+    function setWaveType(type) {
+      s1WaveType = type;
+      document.querySelectorAll('.wave-type-btn').forEach(btn => {
+        const active = btn.getAttribute('data-wave-type') === type;
+        btn.className = active
+          ? 'wave-type-btn px-3 py-1.5 rounded-lg text-xs font-extrabold border-2 border-indigo-600 bg-indigo-600 text-white transition cursor-pointer'
+          : 'wave-type-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer';
+      });
+      if (s1Playing) startStep1Sound();
+      drawStep1Wave();
+    }
+
+    function toggleStep1Sound() {
+      if (s1Playing) stopStep1Sound();
+      else startStep1Sound();
+    }
+
+    function startStep1Sound() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!s1Ctx) s1Ctx = new AudioCtx();
+      if (s1Ctx.state === 'suspended') s1Ctx.resume();
+
+      stopStep1Sound();
+      const now = s1Ctx.currentTime;
+      const master = s1Ctx.createGain();
+      const baseGain = Math.max(0.02, (s1Amp / 100) * 0.22);
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(baseGain, now + 0.02);
+      master.connect(s1Ctx.destination);
+
+      const harmonics = s1WaveType === 'piano'
+        ? [{ mult: 1, w: 0.72 }, { mult: 2, w: 0.22 }, { mult: 3, w: 0.09 }]
+        : s1WaveType === 'recorder'
+        ? [{ mult: 1, w: 0.88 }, { mult: 3, w: 0.14 }]
+        : [{ mult: 1, w: 1.0 }];
+
+      s1Nodes = [master];
+      harmonics.forEach(h => {
+        const osc = s1Ctx.createOscillator();
+        const g = s1Ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(s1Freq * h.mult, now);
+        g.gain.setValueAtTime(h.w, now);
+        osc.connect(g);
+        g.connect(master);
+        osc.start(now);
+        s1Nodes.push(osc, g);
+      });
+
+      s1Playing = true;
+      const btn = document.getElementById('btn-s1-sound');
+      const txt = document.getElementById('txt-s1-sound');
+      if (btn && txt) {
+        btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs transition cursor-pointer';
+        txt.textContent = '소리 끄기';
+      }
+    }
+
+    function stopStep1Sound() {
+      if (s1Nodes.length > 0 && s1Ctx) {
+        const now = s1Ctx.currentTime;
+        const master = s1Nodes[0];
+        try {
+          master.gain.cancelScheduledValues(now);
+          master.gain.setTargetAtTime(0.0001,
